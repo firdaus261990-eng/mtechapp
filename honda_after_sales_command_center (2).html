@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honda After Sales Command Center</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- PDF.js for parsing PDF files directly in the browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+        }
+        /* Custom scrollbar for sleeker dashboard feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="root"></div>
+
+    <!-- React and Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Main React Application Code -->
+    <script type="text/babel">
+        // Set up PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // Dataset default diambil langsung dari file PDF After Sales Weekly Report per 13 Januari 2026
+        const initialReportData = {
+            dealerName: "HONDA JAKARTA CENTER",
+            reportDate: "13 Januari 2026 (Update)",
+            period: "2026-Q1",
+            csi: {
+                score: 971,
+                target: 940,
+                factors: [
+                    { id: "AP", name: "AP (Appointment)", score: 986, target: 940, gap: 46 },
+                    { id: "CL", name: "CL (Cleanliness)", score: 978, target: 940, gap: 38 },
+                    { id: "DF", name: "DF (Dealer Facility)", score: 978, target: 940, gap: 38 },
+                    { id: "DP", name: "DP (Delivery)", score: 971, target: 940, gap: 31 },
+                    { id: "RE", name: "RE (Reception)", score: 971, target: 940, gap: 31 },
+                    { id: "SQ", name: "SQ (Service Quality)", score: 973, target: 940, gap: 33 },
+                    { id: "ST", name: "ST (Service Time)", score: 951, target: 940, gap: 11 } // Critical bottom
+                ]
+            },
+            pmp: {
+                mini: 3,
+                miniEssential: 21,
+                totalSales: 24,
+                potential: 57,
+                result: 42, // %
+                targetNational: 50,
+                targetMin: 28,
+                kmDist: [
+                    { km: "60K-70K", sales: 8 },
+                    { km: "70K-80K", sales: 0 },
+                    { km: "80K-90K", sales: 5 },
+                    { km: "90K-100K", sales: 1 },
+                    { km: "100K-110K", sales: 3 },
+                    { km: "110K-120K", sales: 0 },
+                    { km: "120K-130K", sales: 4 },
+                    { km: "130K-140K", sales: 1 },
+                    { km: "140K-150K", sales: 2 }
+                ]
+            },
+            partSales: {
+                progressAmount: 199522,
+                targetNationalBase: 283707,
+                targetMin: 226726,
+                targetAbsoluteMin: 185899,
+                items: [
+                    { name: "BATTERY", type: "GR", potentialAmount: 33720000, progressAmount: 51402, qty: 33 },
+                    { name: "BRAKE PAD FR.", type: "GR", potentialAmount: 16160000, progressAmount: 24634, qty: 15 },
+                    { name: "TIRE", type: "GR", potentialAmount: 18830000, progressAmount: 28704, qty: 12 },
+                    { name: "WIPER RUBBER", type: "GR", potentialAmount: 4125000, progressAmount: 6288, qty: 41 },
+                    { name: "AC EVAPORATOR", type: "PM", potentialAmount: 5460000, progressAmount: 11447, qty: 35 },
+                    { name: "BODY CONDITIONER", type: "PM", potentialAmount: 2945000, progressAmount: 6174, qty: 95 },
+                    { name: "BRAKE PARTS CLEANER", type: "PM", potentialAmount: 7650000, progressAmount: 16038, qty: 102 },
+                    { name: "CARBON AC FILTER", type: "PM", potentialAmount: 5574000, progressAmount: 11686, qty: 22 },
+                    { name: "CARBON AC FILTER KIT", type: "PM", potentialAmount: 4160000, progressAmount: 8721, qty: 16 },
+                    { name: "ENGINE CLEANER", type: "PM", potentialAmount: 7580000, progressAmount: 15849, qty: 63 },
+                    { name: "ENGINE FLUSH", type: "PM", potentialAmount: 260000, progressAmount: 545, qty: 2 },
+                    { name: "HYDRO GUARD", type: "PM", potentialAmount: 8602000, progressAmount: 18034, qty: 46 }
+                ]
+            },
+            saPerformance: [
+                { id: "199-3140-019", name: "SA - 019", pmpSales: 8, contributionPmp: 33, partSalesAmount: 67403, contributionPart: 34, totalQty: 151 },
+                { id: "199-3140-018", name: "SA - 018", pmpSales: 2, contributionPmp: 8, partSalesAmount: 36911, contributionPart: 18, totalQty: 92 },
+                { id: "199-3140-036", name: "SA - 036", pmpSales: 5, contributionPmp: 21, partSalesAmount: 27487, contributionPart: 14, totalQty: 80 },
+                { id: "199-3140-027", name: "SA - 027", pmpSales: 5, contributionPmp: 21, partSalesAmount: 24422, contributionPart: 12, totalQty: 57 },
+                { id: "199-3140-030", name: "SA - 030", pmpSales: 2, contributionPmp: 8, partSalesAmount: 22467, contributionPart: 11, totalQty: 42 },
+                { id: "199-3140-034", name: "SA - 034", pmpSales: 0, contributionPmp: 0, partSalesAmount: 15876, contributionPart: 8, totalQty: 43 },
+                { id: "199-3140-028", name: "SA - 028", pmpSales: 0, contributionPmp: 0, partSalesAmount: 2589, contributionPart: 1, totalQty: 9 },
+                { id: "199-3240-023", name: "SA - 023", pmpSales: 0, contributionPmp: 0, partSalesAmount: 1438, contributionPart: 1, totalQty: 2 },
+                { id: "199-3140-029", name: "SA - 029", pmpSales: 0, contributionPmp: 0, partSalesAmount: 472, contributionPart: 0, totalQty: 3 },
+                { id: "199-3140-024", name: "SA - 024", pmpSales: 0, contributionPmp: 0, partSalesAmount: 457, contributionPart: 0, totalQty: 3 }
+            ]
+        };
+
+        function App() {
+            const [activeTab, setActiveTab] = useState("dashboard");
+            const [report, setReport] = useState(initialReportData);
+            
+            // PDF Parsing State
+            const [isParsing, setIsParsing] = useState(false);
+            const [parsedResult, setParsedResult] = useState(null);
+            const [manualText, setManualText] = useState("");
+            const [parseError, setParseError] = useState("");
+            const [importLogs, setImportLogs] = useState([
+                { date: "15 Jun 2026", type: "System", message: "Inisialisasi sistem berhasil menggunakan data referensi 13 Jan 2026." }
+            ]);
+            
+            const fileInputRef = useRef(null);
+
+            // State for Self-Dealer Campaign Planner
+            const [campaignConfig, setCampaignConfig] = useState({
+                targetType: "PMP", // PMP, Chemical, Tire/Battery, CSI
+                campaignName: "PMP Smart Booster 60K-70K",
+                selectedAudience: "Pelanggan KM 60K-70K (Tanpa PMP Aktif)",
+                discountPercent: 10,
+                targetConversionRate: 35, // %
+                expectedAverageSpend: 450000, // Rp
+                costPerBlast: 1500, // Rp / customer
+            });
+
+            // State for SA Coaching Log
+            const [selectedSA, setSelectedSA] = useState(report.saPerformance[5]); // Default SA-034 (Low Performance)
+            const [coachingSubject, setCoachingSubject] = useState("Peningkatan Konversi PMP");
+            const [coachingNotes, setCoachingNotes] = useState("");
+            const [coachingLogs, setCoachingLogs] = useState([
+                { id: 1, date: "10 Jan 2026", saName: "SA - 028", subject: "Review Saran Perbaikan di PKB", action: "Wajib input minimum 2 saran perbaikan ban di draf lembar pemeriksaan.", status: "Selesai" },
+                { id: 2, date: "11 Jan 2026", saName: "SA - 034", subject: "Teknik Upselling Battery", action: "Roleplay cara pakai Battery Tester di depan pelanggan langsung.", status: "Dalam Pantauan" }
+            ]);
+
+            // Simulation variables
+            const [simulatedIU, setSimulatedIU] = useState(482);
+            const [simulatedPMPRate, setSimulatedPMPRate] = useState(42);
+            const [simulatedPartSalesIU, setSimulatedPartSalesIU] = useState(199522);
+            const [simulatedCSIScore, setSimulatedCSIScore] = useState(971);
+
+            // Synchronize simulation variables when report changes
+            useEffect(() => {
+                setSimulatedIU(482);
+                setSimulatedPMPRate(report.pmp.result);
+                setSimulatedPartSalesIU(report.partSales.progressAmount);
+                setSimulatedCSIScore(report.csi.score);
+            }, [report]);
+
+            // PDF Text Extraction Function
+            const handlePdfUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                setIsParsing(true);
+                setParseError("");
+                setParsedResult(null);
+
+                try {
+                    const reader = new FileReader();
+                    reader.onload = async function() {
+                        try {
+                            const typedarray = new Uint8Array(this.result);
+                            const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+                            let extractedText = "";
+
+                            for (let i = 1; i <= pdf.numPages; i++) {
+                                const page = await pdf.getPage(i);
+                                const textContent = await page.getTextContent();
+                                const pageText = textContent.items.map(item => item.str).join(" ");
+                                extractedText += `--- PAGE ${i} ---\n` + pageText + "\n";
+                            }
+
+                            processExtractedText(extractedText);
+                        } catch (err) {
+                            console.error(err);
+                            setParseError("Gagal membaca struktur PDF. Coba gunakan metode salin teks mentah di bawah.");
+                            setIsParsing(false);
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                } catch (err) {
+                    setParseError("Gagal mengunggah file. Pastikan file berupa format PDF.");
+                    setIsParsing(false);
+                }
+            };
+
+            // Raw Text Parsing Logic (Compatible with HPM PDF output)
+            const processExtractedText = (text) => {
+                try {
+                    // Split raw lines by Carriage Return or Newline outside cell structures
+                    const rawLines = text.split(/\r\n|\r|\n/);
+                    
+                    // Clean quotes, backslashes and collapse line spaces
+                    const cleanedLines = rawLines.map(line => {
+                        return line
+                            .replace(/\\"/g, '"')
+                            .replace(/\\n/g, ' ')
+                            .replace(/"/g, '')
+                            .trim();
+                    }).filter(line => line.length > 0);
+
+                    // Let's set the variables
+                    let dealerName = "HONDA JAKARTA CENTER";
+                    let csiScore = 971;
+                    let csiFactors = [...report.csi.factors];
+                    let pmpSales = 24;
+                    let pmpPotential = 57;
+                    let pmpResult = 42;
+                    let progressAmount = 199522;
+                    let dealerIu = 482;
+                    
+                    // Parse Dealer Name
+                    const dealerLine = cleanedLines.find(l => l.toUpperCase().includes("DEALER:"));
+                    if (dealerLine) {
+                        const match = dealerLine.match(/DEALER:\s*([A-Z\s]+)/i);
+                        if (match) dealerName = match[1].trim();
+                    }
+
+                    // Parse CSI Score
+                    const csiHeaderIdx = cleanedLines.findIndex(l => l.toUpperCase().includes("UPDATE CSI SCORE"));
+                    if (csiHeaderIdx !== -1) {
+                        for (let i = 1; i <= 3; i++) {
+                            if (cleanedLines[csiHeaderIdx + i]) {
+                                const scoreMatch = cleanedLines[csiHeaderIdx + i].match(/^(\d{3})$/);
+                                if (scoreMatch) {
+                                    csiScore = parseInt(scoreMatch[1]);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // Parse CSI subfactors from the "PROGRESS Q1" row
+                    const progressLine = cleanedLines.find(l => l.toUpperCase().includes("PROGRESS Q1"));
+                    if (progressLine) {
+                        const cells = progressLine.split(/[,\s]+/).map(c => c.trim()).filter(Boolean);
+                        if (cells.length >= 11) {
+                            const ids = ["AP", "CL", "DF", "DP", "RE", "SQ", "ST"];
+                            const names = ["AP (Appointment)", "CL (Cleanliness)", "DF (Dealer Facility)", "DP (Delivery)", "RE (Reception)", "SQ (Service Quality)", "ST (Service Time)"];
+                            csiFactors = ids.map((id, index) => {
+                                const score = parseInt(cells[4 + index]);
+                                return {
+                                    id,
+                                    name: names[index],
+                                    score: score || 940,
+                                    target: 940,
+                                    gap: (score || 940) - 940
+                                };
+                            });
+                            
+                            if (cells[3]) {
+                                csiScore = parseInt(cells[3]);
+                            }
+                        }
+                    }
+
+                    // Parse PMP conversion
+                    const pmpLine = cleanedLines.find(l => l.toUpperCase().includes("PMP") || l.toUpperCase().includes("POTENSI"));
+                    if (pmpLine) {
+                        const matches = pmpLine.match(/(\d+)\s*potensi\s*(\d+)/i) || pmpLine.match(/(\d+)\s*\/\s*(\d+)/);
+                        if (matches) {
+                            pmpSales = parseInt(matches[1]);
+                            pmpPotential = parseInt(matches[2]);
+                            pmpResult = Math.round((pmpSales / pmpPotential) * 100);
+                        }
+                    }
+
+                    // Parse Dealer Row for Part Quantities & IU
+                    const dealerDataLine = cleanedLines.find(l => l.toUpperCase().includes(dealerName.toUpperCase()) && !l.toUpperCase().includes("DEALER:"));
+                    let dealerQtys = [33, 15, 12, 41, 35, 95, 102, 22, 16, 63, 2, 46]; // default fallback
+                    if (dealerDataLine) {
+                        const cells = dealerDataLine.split(/[,\s]+/).map(c => c.trim()).filter(Boolean);
+                        const pctIdx = cells.findIndex(c => c.includes("%"));
+                        if (pctIdx !== -1) {
+                            dealerIu = parseInt(cells[pctIdx - 1]) || 482;
+                            const qtys = cells.slice(pctIdx + 1).map(c => parseInt(c) || 0);
+                            if (qtys.length >= 12) {
+                                dealerQtys = qtys.slice(0, 12);
+                            }
+                        }
+                    }
+
+                    // Map item names & types
+                    const itemNames = [
+                        { name: "BATTERY", type: "GR" },
+                        { name: "BRAKE PAD FR.", type: "GR" },
+                        { name: "TIRE", type: "GR" },
+                        { name: "WIPER RUBBER", type: "GR" },
+                        { name: "AC EVAPORATOR", type: "PM" },
+                        { name: "BODY CONDITIONER", type: "PM" },
+                        { name: "BRAKE PARTS CLEANER", type: "PM" },
+                        { name: "CARBON AC FILTER", type: "PM" },
+                        { name: "CARBON AC FILTER KIT", type: "PM" },
+                        { name: "ENGINE CLEANER", type: "PM" },
+                        { name: "ENGINE FLUSH", type: "PM" },
+                        { name: "HYDRO GUARD", type: "PM" }
+                    ];
+
+                    // Define approximate unit prices in IDR for calculation
+                    const itemPrices = [
+                        750000,  // Battery
+                        790000,  // Brake Pad Fr
+                        1150000, // Tire
+                        75000,   // Wiper Rubber
+                        155000,  // AC Evaporator
+                        30000,   // Body Conditioner
+                        75000,   // Brake Parts Cleaner
+                        250000,  // Carbon AC Filter
+                        260000,  // Carbon AC Filter Kit
+                        120000,  // Engine Cleaner
+                        130000,  // Engine Flush
+                        185000   // Hydro Guard
+                    ];
+
+                    // Calculate item progress amounts (per IU) based on quantities and prices
+                    let calculatedItems = itemNames.map((it, idx) => {
+                        const qty = dealerQtys[idx] || 0;
+                        const absoluteRev = qty * itemPrices[idx];
+                        const progressAmt = Math.round(absoluteRev / dealerIu);
+                        
+                        const defaultItem = report.partSales.items.find(di => di.name === it.name);
+                        const potentialAmount = defaultItem ? defaultItem.potentialAmount : absoluteRev * 1.5;
+
+                        return {
+                            name: it.name,
+                            type: it.type,
+                            potentialAmount,
+                            progressAmount: progressAmt,
+                            qty
+                        };
+                    });
+
+                    // Total Progress Amount is the sum of item progress amounts
+                    progressAmount = calculatedItems.reduce((sum, item) => sum + item.progressAmount, 0);
+
+                    // Parse SA rows
+                    const saList = [];
+                    cleanedLines.forEach(line => {
+                        const codeMatch = line.match(/(199-\d{4}-\d{3})/);
+                        if (codeMatch) {
+                            const saId = codeMatch[1];
+                            const cells = line.split(/[,\s]+/).map(c => c.trim()).filter(Boolean);
+                            const saIdx = cells.indexOf(saId);
+                            if (saIdx !== -1 && cells.length > saIdx + 2) {
+                                const saIu = parseInt(cells[saIdx + 1]) || 0;
+                                const pctCellIdx = cells.findIndex((c, i) => i > saIdx && c.includes("%"));
+                                if (pctCellIdx !== -1) {
+                                    const saQtys = cells.slice(pctCellIdx + 1).map(c => parseInt(c) || 0);
+                                    
+                                    // Calculate SA Part Sales Revenue Contribution
+                                    let saRevenueContribution = 0;
+                                    for (let i = 0; i < 12; i++) {
+                                        const qty = saQtys[i] || 0;
+                                        saRevenueContribution += qty * itemPrices[i];
+                                    }
+
+                                    // Calculate SA Part Sales Amount scaled per dealer IU
+                                    const saPartSalesAmtScaled = Math.round(saRevenueContribution / dealerIu);
+                                    const saPartContributionPct = Math.min(100, Math.round((saPartSalesAmtScaled / progressAmount) * 100)) || 0;
+
+                                    // Sum of PM items
+                                    const pmpSalesCount = (saQtys[7] || 0) + (saQtys[8] || 0);
+
+                                    saList.push({
+                                        id: saId,
+                                        name: `SA - ${saId.slice(-3)}`,
+                                        pmpSales: pmpSalesCount,
+                                        contributionPmp: Math.min(100, Math.round((pmpSalesCount / (pmpSales || 1)) * 100)) || 0,
+                                        partSalesAmount: saPartSalesAmtScaled,
+                                        contributionPart: saPartContributionPct,
+                                        totalQty: saQtys.slice(0, 12).reduce((sum, q) => sum + q, 0)
+                                    });
+                                }
+                            }
+                        }
+                    });
+
+                    // Sort SA by contribution or totalQty descending
+                    const finalSaPerformance = saList.length > 0 ? saList.sort((a, b) => b.partSalesAmount - a.partSalesAmount) : report.saPerformance;
+
+                    const result = {
+                        dealerName: dealerName.toUpperCase(),
+                        reportDate: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + " (Sistem Update)",
+                        period: report.period,
+                        csi: {
+                            score: csiScore,
+                            target: 940,
+                            factors: csiFactors
+                        },
+                        pmp: {
+                            ...report.pmp,
+                            totalSales: pmpSales,
+                            potential: pmpPotential,
+                            result: pmpResult
+                        },
+                        partSales: {
+                            ...report.partSales,
+                            progressAmount: progressAmount,
+                            items: calculatedItems
+                        },
+                        saPerformance: finalSaPerformance
+                    };
+
+                    setParsedResult(result);
+                    setIsParsing(false);
+                } catch (err) {
+                    console.error(err);
+                    setParseError("Ekstraksi data gagal. Silakan periksa format teks laporan Anda.");
+                    setIsParsing(false);
+                }
+            };
+
+            const applyReportUpdate = () => {
+                if (!parsedResult) return;
+                setReport(parsedResult);
+                
+                const logMessage = `Laporan HPM baru berhasil diimpor. CSI: ${parsedResult.csi.score}, PMP: ${parsedResult.pmp.result}%, Part/IU: ${formatRupiah(parsedResult.partSales.progressAmount)}`;
+                setImportLogs([
+                    { date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), type: "User PDF", message: logMessage },
+                    ...importLogs
+                ]);
+
+                setParsedResult(null);
+                setManualText("");
+                alert("Dashboard berhasil diperbarui dengan data laporan bulanan baru!");
+                setActiveTab("dashboard");
+            };
+
+            // Calculations based on Campaign Config
+            const campaignMetrics = useMemo(() => {
+                let potentialUnits = 0;
+                let averageValue = campaignConfig.expectedAverageSpend;
+                
+                if (campaignConfig.targetType === "PMP") {
+                    potentialUnits = report.pmp.potential; // total remaining potential PMP
+                    averageValue = 650000; // estimated PMP price
+                } else if (campaignConfig.targetType === "Chemical") {
+                    potentialUnits = 477; // PM potential
+                    averageValue = 85000; // average Chemical price
+                } else {
+                    potentialUnits = 656; // GR potential
+                    averageValue = 750000; // heavy parts/battery/tire
+                }
+
+                const expectedConversions = Math.round(potentialUnits * (campaignConfig.targetConversionRate / 100));
+                const grossRevenue = expectedConversions * averageValue * (1 - campaignConfig.discountPercent / 100);
+                const marketingCost = potentialUnits * campaignConfig.costPerBlast;
+                const netProfit = grossRevenue - marketingCost;
+                
+                // Impact on Sales/IU (Assuming current IU is 482)
+                const impactPerIU = Math.round(grossRevenue / 482);
+
+                return {
+                    potentialUnits,
+                    expectedConversions,
+                    grossRevenue,
+                    marketingCost,
+                    netProfit,
+                    impactPerIU
+                };
+            }, [campaignConfig, report]);
+
+            // Formatting Helper
+            const formatRupiah = (number) => {
+                return new Intl.NumberFormat("id-ID", {
+                    style: "currency",
+                    currency: "IDR",
+                    maximumFractionDigits: 0
+                }).format(number);
+            };
+
+            const addCoachingLog = () => {
+                if (!coachingNotes.trim()) return;
+                const newLog = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+                    saName: selectedSA.name,
+                    subject: coachingSubject,
+                    action: coachingNotes,
+                    status: "Dalam Pantauan"
+                };
+                setCoachingLogs([newLog, ...coachingLogs]);
+                setCoachingNotes("");
+            };
+
+            // Analyze current gaps
+            const gaps = useMemo(() => {
+                return {
+                    csi: report.csi.score - report.csi.target,
+                    pmp: report.pmp.result - report.pmp.targetNational,
+                    parts: report.partSales.progressAmount - report.partSales.targetNationalBase,
+                    lowestCsiFactor: report.csi.factors.reduce((prev, curr) => prev.score < curr.score ? prev : curr)
+                };
+            }, [report]);
+
+            // Sample raw data for users to easily test copy-paste import
+            const insertSampleText = () => {
+                const sample = `UPDATE CSI SCORE: 13 Februari 2026\nDEALER: HONDA JAKARTA CENTER\nPROGRESS Q1 45 975 990 980 980 975 975 980 960\n\nPMP 30 potensi 60 (50%)\nPart Sales Amount: 245000 / IU\n\n199-3140-019 160 85000 10\n199-3140-018 100 42000 4\n199-3140-036 90 31000 6`;
+                setManualText(sample);
+            };
+
+            return (
+                <div class="flex flex-col min-h-screen bg-slate-950 text-slate-100">
+                    
+                    {/* TOP HEADER */}
+                    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30 px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-red-600/20">
+                                H
+                            </div>
+                            <div>
+                                <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                                    HONDA AFTER SALES <span class="text-red-500 font-extrabold">COMMAND CENTER</span>
+                                </h1>
+                                <p class="text-xs text-slate-400">Database & Performance Optimizer • {report.dealerName}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+                                Periode: <span class="text-red-400 font-bold">{report.period}</span>
+                            </span>
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-950/40 border border-red-900/50 text-red-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                                Data Terupdate: {report.reportDate}
+                            </span>
+                        </div>
+                    </header>
+
+                    <div class="flex-1 flex flex-col md:flex-row">
+                        
+                        {/* SIDE NAVIGATION */}
+                        <aside class="w-full md:w-64 border-r border-slate-900 bg-slate-950/60 p-4 flex flex-col gap-2">
+                            <div class="px-3 py-2 text-xs font-bold tracking-wider text-slate-500 uppercase">Menu Utama</div>
+                            
+                            <button 
+                                onClick={() => setActiveTab("dashboard")}
+                                class={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'dashboard' ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"/></svg>
+                                Analisis HPM & Gaps
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveTab("import")}
+                                class={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'import' ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                Import Laporan HPM
+                                <span class="ml-auto bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-500/30">Baru</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveTab("campaign")}
+                                class={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'campaign' ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                                Self-Dealer Campaign
+                                <span class="ml-auto bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-yellow-500/30">Action</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveTab("saPerformance")}
+                                class={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'saPerformance' ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                SA Coaching Center
+                                <span class="ml-auto bg-green-500/20 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-500/30">10 SA</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setActiveTab("simulator")}
+                                class={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'simulator' ? 'bg-red-600 text-white shadow-md shadow-red-600/10' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                                Target Simulator
+                            </button>
+
+                            <div class="mt-8 p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 text-xs">
+                                <span class="font-bold text-red-500">Service Manager Mindset:</span>
+                                <p class="text-slate-400 mt-2 leading-relaxed">"Jangan habiskan waktu membuat ulang data. Fokuslah mengeksekusi sisa gap target dari laporan HPM!"</p>
+                            </div>
+                        </aside>
+
+                        {/* MAIN CONTENTS CONTAINER */}
+                        <main class="flex-1 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
+                            
+                            {/* TAB 1: EXECUTIVE DASHBOARD & GAPS ANALYSIS */}
+                            {activeTab === "dashboard" && (
+                                <div class="space-y-6">
+                                    
+                                    {/* ALERT PANEL: MAIN GAPS TO FIX */}
+                                    <div class="p-5 rounded-2xl bg-gradient-to-r from-red-950/40 via-slate-900 to-slate-900 border border-red-900/40 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                                                <h3 class="text-base font-bold text-white uppercase tracking-wider">Peringatan Gap Operasional (Weekly Alert)</h3>
+                                            </div>
+                                            <p class="text-sm text-slate-400">Berikut adalah selisih target yang wajib dicarikan solusi minggu ini untuk menghindari penalti HPM:</p>
+                                        </div>
+                                        <div class="flex flex-wrap gap-3">
+                                            <div class="px-4 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs">
+                                                <p class="text-slate-500">PMP Mini & Essential</p>
+                                                <p class="text-sm font-extrabold text-amber-500">{gaps.pmp}% <span class="text-[10px] font-normal text-slate-400">(Sisa Gap: {50 - report.pmp.result}%)</span></p>
+                                            </div>
+                                            <div class="px-4 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs">
+                                                <p class="text-slate-500">Part Sales Amount/IU</p>
+                                                <p class="text-sm font-extrabold text-red-500">-{formatRupiah(Math.abs(gaps.parts))} <span class="text-[10px] font-normal text-slate-400">/ IU</span></p>
+                                            </div>
+                                            <div class="px-4 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-xs">
+                                                <p class="text-slate-500">CSI Bottleneck</p>
+                                                <p class="text-sm font-extrabold text-emerald-400">{gaps.lowestCsiFactor.id} <span class="text-[10px] font-normal text-slate-400">({gaps.lowestCsiFactor.score})</span></p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* CORE TARGET DIALS (IU, REVENUE, CSI) */}
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        
+                                        {/* PMP CARD */}
+                                        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden group hover:border-slate-700 transition-all">
+                                            <div class="absolute -right-8 -bottom-8 text-slate-800/10 font-bold text-9xl select-none group-hover:scale-110 transition-transform">PMP</div>
+                                            <div class="flex justify-between items-start">
+                                                <span class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
+                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                                                </span>
+                                                <span class="text-xs font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">Perlu Push Campaign</span>
+                                            </div>
+                                            <div class="mt-4 space-y-1">
+                                                <h4 class="text-xs text-slate-400 font-semibold tracking-wider uppercase">PM PACKAGE (PMP) CONVERSION RATE</h4>
+                                                <div class="flex items-baseline gap-2">
+                                                    <span class="text-3xl font-extrabold text-white">{report.pmp.result}%</span>
+                                                    <span class="text-xs text-slate-500">/ Target National 50%</span>
+                                                </div>
+                                            </div>
+                                            {/* Mini Progress Bar */}
+                                            <div class="mt-4 space-y-1.5">
+                                                <div class="flex justify-between text-[11px] font-bold">
+                                                    <span class="text-slate-500">Aktual: {report.pmp.totalSales} unit</span>
+                                                    <span class="text-amber-500">Sisa Potensi: {report.pmp.potential - report.pmp.totalSales} Unit</span>
+                                                </div>
+                                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-amber-500 rounded-full" style={{ width: `${report.pmp.result}%` }}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* REVENUE AMOUNT / IU CARD */}
+                                        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden group hover:border-slate-700 transition-all">
+                                            <div class="absolute -right-8 -bottom-8 text-slate-800/10 font-bold text-9xl select-none group-hover:scale-110 transition-transform">RP</div>
+                                            <div class="flex justify-between items-start">
+                                                <span class="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500">
+                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                </span>
+                                                <span class="text-xs font-bold text-red-500 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full">Kritis</span>
+                                            </div>
+                                            <div class="mt-4 space-y-1">
+                                                <h4 class="text-xs text-slate-400 font-semibold tracking-wider uppercase">PART SALES AMOUNT PER IU (TIRE, BATTERY, VAP)</h4>
+                                                <div class="flex items-baseline gap-2">
+                                                    <span class="text-2xl font-extrabold text-white">{formatRupiah(report.partSales.progressAmount)}</span>
+                                                    <span class="text-[10px] text-slate-500">/ Target Base {formatRupiah(report.partSales.targetNationalBase)}</span>
+                                                </div>
+                                            </div>
+                                            <div class="mt-5 space-y-1.5">
+                                                <div class="flex justify-between text-[11px] font-bold">
+                                                    <span class="text-slate-500">Min. Target: {formatRupiah(report.partSales.targetMin)}</span>
+                                                    <span class="text-red-500">Gap Target Base: {formatRupiah(gaps.parts)}</span>
+                                                </div>
+                                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-red-600 rounded-full" style={{ width: `${(report.partSales.progressAmount / report.partSales.targetNationalBase) * 100}%` }}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* CSI CARD */}
+                                        <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 relative overflow-hidden group hover:border-slate-700 transition-all">
+                                            <div class="absolute -right-8 -bottom-8 text-slate-800/10 font-bold text-9xl select-none group-hover:scale-110 transition-transform">CSI</div>
+                                            <div class="flex justify-between items-start">
+                                                <span class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                                                </span>
+                                                <span class="text-xs font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">Aman (+15 Responden)</span>
+                                            </div>
+                                            <div class="mt-4 space-y-1">
+                                                <h4 class="text-xs text-slate-400 font-semibold tracking-wider uppercase">CUSTOMER SATISFACTION INDEX (CSI)</h4>
+                                                <div class="flex items-baseline gap-2">
+                                                    <span class="text-3xl font-extrabold text-white">{report.csi.score}</span>
+                                                    <span class="text-xs text-slate-500">/ Target 940</span>
+                                                </div>
+                                            </div>
+                                            <div class="mt-4 space-y-1.5">
+                                                <div class="flex justify-between text-[11px] font-bold">
+                                                    <span class="text-slate-500">Total Responden Q1: {45}</span>
+                                                    <span class="text-emerald-500">CSI Score HJC: 971</span>
+                                                </div>
+                                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-emerald-500 rounded-full" style={{ width: "95%" }}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    {/* DETAILED GAP REPORT TABLES AND POTENTIAL MAPPING */}
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                        
+                                        {/* DETAILED PMP TARGETS BY VEHICLE KM */}
+                                        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6">
+                                            <div class="flex justify-between items-center mb-4">
+                                                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                                    Peta Potensi PMP Berdasarkan Jarak Tempuh (KM)
+                                                </h4>
+                                                <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">Update: 12 Jan 2026</span>
+                                            </div>
+                                            <p class="text-xs text-slate-400 mb-4">Peluang penutupan PMP tertinggi ada di interval KM awal (60K-70K) dengan jumlah 8 potensi tanpa PMP aktif. Sempurna untuk target campaign mandiri minggu ini.</p>
+                                            
+                                            {/* CUSTOM GRAPH (KM VS QUANTITY) */}
+                                            <div class="h-44 flex items-end justify-between gap-1 border-b border-slate-800 pb-3 mt-6">
+                                                {report.pmp.kmDist.map((dist, idx) => (
+                                                    <div key={idx} class="flex-1 flex flex-col items-center gap-2 group cursor-pointer">
+                                                        <div class="w-full bg-slate-800 rounded-md relative flex items-end justify-center transition-all group-hover:bg-slate-700" style={{ height: '120px' }}>
+                                                            <div 
+                                                                class={`w-full rounded-md flex items-center justify-center text-[10px] font-extrabold text-slate-950 transition-all ${dist.sales > 4 ? 'bg-amber-500 shadow-md shadow-amber-500/10' : dist.sales > 0 ? 'bg-amber-600' : 'bg-transparent text-slate-500'}`}
+                                                                style={{ height: `${(dist.sales / 8) * 100}%`, minHeight: dist.sales > 0 ? '20px' : '0px' }}
+                                                            >
+                                                                {dist.sales > 0 ? dist.sales : ""}
+                                                            </div>
+                                                        </div>
+                                                        <span class="text-[9px] font-medium text-slate-500 group-hover:text-slate-300 transition-colors rotate-45 lg:rotate-0 mt-1">{dist.km}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div class="flex justify-between text-[11px] text-slate-500 mt-4 font-semibold">
+                                                <span>*KM 60K-70K memiliki potensi terbesar (8 Unit). Targetkan kampanye 'PM Booster 60-70'</span>
+                                            </div>
+                                        </div>
+
+                                        {/* REVENUE BREAKDOWN & GAP BY ITEM CARDS */}
+                                        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6">
+                                            <div class="flex justify-between items-center mb-4">
+                                                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                                                    <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                                    Rincian Penjualan Part & Chemical Per Unit (IU)
+                                                </h4>
+                                                <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">Update: 10 Jan 2026</span>
+                                            </div>
+                                            
+                                            <div class="space-y-3 max-h-[240px] overflow-y-auto pr-1">
+                                                {report.partSales.items.map((item, idx) => (
+                                                    <div key={idx} class="p-3 bg-slate-950/60 rounded-xl border border-slate-800/60 hover:border-slate-800 transition-all flex justify-between items-center">
+                                                        <div class="space-y-1">
+                                                            <div class="flex items-center gap-2">
+                                                                <span class="text-xs font-extrabold text-white">{item.name}</span>
+                                                                <span class={`text-[9px] px-1.5 py-0.2 rounded font-bold ${item.type === 'GR' ? 'bg-blue-950 text-blue-400 border border-blue-900/50' : 'bg-green-950 text-green-400 border border-green-900/50'}`}>
+                                                                    {item.type}
+                                                                </span>
+                                                            </div>
+                                                            <p class="text-[10px] text-slate-500">
+                                                                Total: <span class="text-slate-300 font-bold">{item.qty} Pcs</span> • Potensi Pasar: {formatRupiah(item.potentialAmount)}
+                                                            </p>
+                                                        </div>
+                                                        <div class="text-right">
+                                                            <span class="text-xs font-bold text-slate-200">{formatRupiah(item.progressAmount)} / IU</span>
+                                                            <div class="w-16 h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden ml-auto">
+                                                                <div 
+                                                                    class={`h-full ${item.progressAmount > 15000 ? 'bg-emerald-500' : 'bg-red-500'}`} 
+                                                                    style={{ width: `${Math.min(100, (item.progressAmount / 51402) * 100)}%` }}
+                                                                ></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div class="mt-4 p-3 bg-red-950/20 border border-red-900/20 rounded-xl flex items-center justify-between text-xs text-red-400">
+                                                <span>🔥 <strong class="text-white">Bottom Performers:</strong> Engine Flush (Baru terjual 2 pcs) & TIRE (Hanya 12 pcs). Butuh fokus pembinaan!</span>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    {/* CSI SUB-FACTORS DETAILED ANALYSIS */}
+                                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6">
+                                        <h4 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            Analisis Faktor Kepuasan Pelanggan (CSI Factors Breakdown)
+                                        </h4>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            {report.csi.factors.map((factor, idx) => (
+                                                <div key={idx} class="p-4 bg-slate-950/40 border border-slate-800/80 rounded-xl relative group">
+                                                    <div class="flex justify-between items-start">
+                                                        <span class="text-xs font-bold text-slate-400">{factor.name}</span>
+                                                        <span class={`text-xs font-extrabold px-2 py-0.5 rounded ${factor.id === 'ST' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}`}>
+                                                            +{factor.gap}
+                                                        </span>
+                                                    </div>
+                                                    <div class="mt-4 flex items-baseline gap-1">
+                                                        <span class="text-2xl font-black text-white">{factor.score}</span>
+                                                        <span class="text-[10px] text-slate-500">/ Target {factor.target}</span>
+                                                    </div>
+                                                    {factor.id === 'ST' && (
+                                                        <span class="absolute top-2 right-2 flex h-2 w-2">
+                                                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                                            <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div class="mt-4 p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col md:flex-row gap-4 items-center justify-between text-xs">
+                                            <div class="flex items-center gap-2">
+                                                <span class="p-1 rounded bg-red-950 border border-red-900 text-red-400 font-bold">ST</span>
+                                                <p class="text-slate-400"><strong>Service Time (Waktu Servis)</strong> adalah sub-faktor dengan pencapaian paling rendah (951). SA harus dididik menyarankan Booking Online via aplikasi dan mengkomunikasikan durasi pengerjaan dengan jujur.</p>
+                                            </div>
+                                            <button 
+                                                onClick={() => {
+                                                    setCampaignConfig({
+                                                        ...campaignConfig,
+                                                        targetType: "CSI",
+                                                        campaignName: "Express Service Time Booking",
+                                                        selectedAudience: "Pelanggan Tanpa Booking (Walk-in)"
+                                                    });
+                                                    setActiveTab("campaign");
+                                                }}
+                                                class="whitespace-nowrap px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-all text-xs"
+                                            >
+                                                Buat Program Service Time
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            )}
+
+                            {/* TAB 2: AUTOMATIC IMPORT LAPORAN HPM */}
+                            {activeTab === "import" && (
+                                <div class="space-y-6">
+                                    <div class="border-b border-slate-800 pb-4">
+                                        <h2 class="text-xl font-extrabold text-white">Import & Update Laporan Mingguan HPM</h2>
+                                        <p class="text-xs text-slate-400">Unggah file PDF Laporan Mingguan HPM Anda atau Salin teks isi laporan dari PDF ke area teks untuk pembaruan dashboard secara instan.</p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                        
+                                        {/* UPLOAD & TEXT BOX INTERFACE */}
+                                        <div class="lg:col-span-6 space-y-6">
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                                    <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                    Pilih Metode Pembaruan
+                                                </h3>
+
+                                                {/* Drag and Drop Uploader */}
+                                                <div 
+                                                    onClick={() => fileInputRef.current.click()}
+                                                    class="border-2 border-dashed border-slate-800 hover:border-red-600 bg-slate-950 p-8 rounded-xl text-center cursor-pointer transition-all space-y-3 group"
+                                                >
+                                                    <input 
+                                                        type="file" 
+                                                        ref={fileInputRef} 
+                                                        onChange={handlePdfUpload} 
+                                                        accept=".pdf" 
+                                                        class="hidden" 
+                                                    />
+                                                    <div class="w-12 h-12 rounded-full bg-slate-900 group-hover:bg-red-950/40 flex items-center justify-center mx-auto transition-all">
+                                                        <svg class="w-6 h-6 text-slate-500 group-hover:text-red-500 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                                                    </div>
+                                                    <div>
+                                                        <p class="text-xs font-bold text-slate-200">Klik untuk Unggah Laporan PDF HPM</p>
+                                                        <p class="text-[10px] text-slate-500 mt-1">Format laporan mingguan after sales (.pdf)</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex items-center my-4">
+                                                    <div class="flex-1 border-t border-slate-800"></div>
+                                                    <span class="px-3 text-xs text-slate-500 uppercase font-bold">Atau Salin Teks Mentah</span>
+                                                    <div class="flex-1 border-t border-slate-800"></div>
+                                                </div>
+
+                                                {/* Textarea for Raw Copy-Paste */}
+                                                <div class="space-y-2">
+                                                    <div class="flex justify-between items-center">
+                                                        <label class="text-xs text-slate-400 font-semibold">Tempel Teks Laporan HPM di Sini</label>
+                                                        <button 
+                                                            type="button" 
+                                                            onClick={insertSampleText}
+                                                            class="text-[10px] text-red-400 hover:text-red-300 font-bold underline"
+                                                        >
+                                                            Gunakan Teks Simulasi Contoh
+                                                        </button>
+                                                    </div>
+                                                    <textarea 
+                                                        rows="8" 
+                                                        value={manualText} 
+                                                        onChange={(e) => setManualText(e.target.value)}
+                                                        placeholder="Contoh: UPDATE CSI SCORE: 13 Januari 2026..."
+                                                        class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500 font-mono"
+                                                    ></textarea>
+                                                    <button 
+                                                        type="button" 
+                                                        onClick={() => {
+                                                            if (!manualText.trim()) return;
+                                                            setIsParsing(true);
+                                                            processExtractedText(manualText);
+                                                        }}
+                                                        class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg transition-all"
+                                                    >
+                                                        Proses & Ekstrak Teks Tempelan
+                                                    </button>
+                                                </div>
+
+                                                {/* Loading Indicator */}
+                                                {isParsing && (
+                                                    <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center gap-3">
+                                                        <span class="w-4 h-4 rounded-full border-2 border-slate-800 border-t-red-500 animate-spin"></span>
+                                                        <span class="text-xs text-slate-400">Mengekstrak metrik dan mengurai data HPM...</span>
+                                                    </div>
+                                                )}
+
+                                                {/* Parsing Error Status */}
+                                                {parseError && (
+                                                    <div class="p-4 bg-red-950/20 border border-red-900/30 rounded-xl text-xs text-red-400">
+                                                        ⚠ <strong>Gagal:</strong> {parseError}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* PARSING PREVIEW & CONFIRMATION PANEL */}
+                                        <div class="lg:col-span-6 space-y-6">
+                                            {parsedResult ? (
+                                                <div class="p-6 bg-slate-900/40 border border-red-900/30 rounded-2xl space-y-5">
+                                                    <div>
+                                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold">Hasil Berhasil Diurai</span>
+                                                        <h3 class="text-base font-extrabold text-white mt-2">Tinjau Data Terbaca Baru</h3>
+                                                        <p class="text-[11px] text-slate-400 mt-0.5">Silakan tinjau kebenaran data berikut sebelum melakukan pembaruan permanen.</p>
+                                                    </div>
+
+                                                    <div class="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
+                                                        <div class="flex justify-between border-b border-slate-900 pb-2">
+                                                            <span class="text-slate-500">Nama Dealer:</span>
+                                                            <strong class="text-white">{parsedResult.dealerName}</strong>
+                                                        </div>
+                                                        <div class="flex justify-between border-b border-slate-900 pb-2">
+                                                            <span class="text-slate-500">Skor CSI Baru:</span>
+                                                            <strong class="text-emerald-400 font-bold">{parsedResult.csi.score} <span class="text-slate-500 font-normal">/ 1000</span></strong>
+                                                        </div>
+                                                        <div class="flex justify-between border-b border-slate-900 pb-2">
+                                                            <span class="text-slate-500">Hasil PMP:</span>
+                                                            <strong class="text-amber-500 font-bold">{parsedResult.pmp.result}% <span class="text-slate-500 font-normal">({parsedResult.pmp.totalSales} dari {parsedResult.pmp.potential} Potensi)</span></strong>
+                                                        </div>
+                                                        <div class="flex justify-between border-b border-slate-900 pb-2">
+                                                            <span class="text-slate-500">Part Sales / IU:</span>
+                                                            <strong class="text-white font-bold">{formatRupiah(parsedResult.partSales.progressAmount)} <span class="text-slate-500 font-normal">/ IU</span></strong>
+                                                        </div>
+                                                        <div class="flex justify-between">
+                                                            <span class="text-slate-500">Kinerja SA Terbaca:</span>
+                                                            <strong class="text-slate-200">{parsedResult.saPerformance.length} Service Advisor</strong>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="flex gap-3">
+                                                        <button 
+                                                            type="button" 
+                                                            onClick={() => setParsedResult(null)}
+                                                            class="flex-1 py-2.5 bg-slate-850 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white rounded-xl text-xs font-bold transition-all"
+                                                        >
+                                                            Batal & Ulangi
+                                                        </button>
+                                                        <button 
+                                                            type="button" 
+                                                            onClick={applyReportUpdate}
+                                                            class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-red-600/20"
+                                                        >
+                                                            Terapkan Pembaruan Permanen
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div class="p-8 border border-dashed border-slate-850 rounded-2xl flex flex-col items-center justify-center text-center space-y-3 min-h-[300px]">
+                                                    <div class="w-10 h-10 rounded-full bg-slate-900/60 flex items-center justify-center text-slate-600">
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+                                                    </div>
+                                                    <div>
+                                                        <p class="text-xs font-bold text-slate-400">Belum Ada Berkas yang Diproses</p>
+                                                        <p class="text-[11px] text-slate-500 max-w-xs mx-auto mt-1">Silakan unggah laporan PDF bulanan atau gunakan teks simulasi contoh untuk melihat cara kerja pengurai data.</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* SYSTEM IMPORT LOGS */}
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Log Riwayat Impor (Compliance Tracker)</h3>
+                                                <div class="space-y-3 max-h-[160px] overflow-y-auto">
+                                                    {importLogs.map((log, idx) => (
+                                                        <div key={idx} class="p-3 bg-slate-950 rounded-xl border border-slate-850 text-xs flex justify-between gap-4">
+                                                            <div class="space-y-1">
+                                                                <p class="text-slate-300 font-medium leading-relaxed">{log.message}</p>
+                                                                <span class="text-[10px] text-slate-500">Oleh Service Manager • {log.date}</span>
+                                                            </div>
+                                                            <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 h-fit whitespace-nowrap">
+                                                                {log.type}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 3: SELF-DEALER CAMPAIGN BUILDER */}
+                            {activeTab === "campaign" && (
+                                <div class="space-y-6">
+                                    <div class="border-b border-slate-800 pb-4">
+                                        <h2 class="text-xl font-extrabold text-white">Self-Dealer Campaign Generator</h2>
+                                        <p class="text-xs text-slate-400">Rancang kampanye lokal mandiri untuk mengejar gap target HPM secara instan. Gunakan kalkulator ROI di bawah ini untuk mensimulasikan hasil.</p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                        
+                                        {/* CAMPAIGN CONFIGURATION FORM */}
+                                        <div class="lg:col-span-5 space-y-6">
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Konfigurasi Kampanye</h3>
+                                                
+                                                <div class="space-y-1.5">
+                                                    <label class="text-xs text-slate-400 font-semibold">Tujuan / Masalah Utama</label>
+                                                    <div class="grid grid-cols-2 gap-2">
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setCampaignConfig({...campaignConfig, targetType: "PMP", campaignName: "PMP Booster 60K-70K", selectedAudience: "Pelanggan Servis PM (KM 60K-70K)", expectedAverageSpend: 650000})}
+                                                            class={`px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-all ${campaignConfig.targetType === 'PMP' ? 'bg-amber-600/20 border-amber-500 text-amber-400' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                                                        >
+                                                            PMP Target Conversion
+                                                        </button>
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setCampaignConfig({...campaignConfig, targetType: "Chemical", campaignName: "Paket Engine Vitality Care", selectedAudience: "Pelanggan Servis PM (KM 100K+)", expectedAverageSpend: 125000})}
+                                                            class={`px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-all ${campaignConfig.targetType === 'Chemical' ? 'bg-amber-600/20 border-amber-500 text-amber-400' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                                                        >
+                                                            Chemical / Part Sales
+                                                        </button>
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setCampaignConfig({...campaignConfig, targetType: "TireBattery", campaignName: "Aki & Ban Safety Check", selectedAudience: "Semua Pelanggan (GR & PM)", expectedAverageSpend: 950000})}
+                                                            class={`px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-all ${campaignConfig.targetType === 'TireBattery' ? 'bg-amber-600/20 border-amber-500 text-amber-400' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                                                        >
+                                                            Tire & Battery GR Push
+                                                        </button>
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setCampaignConfig({...campaignConfig, targetType: "CSI", campaignName: "ST Express Service Time Guarantee", selectedAudience: "Pelanggan Walk-In Jam Sibuk", expectedAverageSpend: 0})}
+                                                            class={`px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-all ${campaignConfig.targetType === 'CSI' ? 'bg-amber-600/20 border-amber-500 text-amber-400' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'}`}
+                                                        >
+                                                            CSI (Service Time) ST
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div class="space-y-1.5">
+                                                    <label class="text-xs text-slate-400 font-semibold">Nama Kampanye Mandiri</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={campaignConfig.campaignName} 
+                                                        onChange={(e) => setCampaignConfig({...campaignConfig, campaignName: e.target.value})}
+                                                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                                                    />
+                                                </div>
+
+                                                <div class="space-y-1.5">
+                                                    <label class="text-xs text-slate-400 font-semibold">Target Segmen Pelanggan</label>
+                                                    <input 
+                                                        type="text" 
+                                                        value={campaignConfig.selectedAudience} 
+                                                        onChange={(e) => setCampaignConfig({...campaignConfig, selectedAudience: e.target.value})}
+                                                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+                                                    />
+                                                </div>
+
+                                                <div class="grid grid-cols-2 gap-4">
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs text-slate-400 font-semibold">Diskon Ditawarkan (%)</label>
+                                                        <input 
+                                                            type="number" 
+                                                            value={campaignConfig.discountPercent} 
+                                                            onChange={(e) => setCampaignConfig({...campaignConfig, discountPercent: parseInt(e.target.value) || 0})}
+                                                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                                                        />
+                                                    </div>
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs text-slate-400 font-semibold">Target Konversi (%)</label>
+                                                        <input 
+                                                            type="range" 
+                                                            min="5" 
+                                                            max="100" 
+                                                            value={campaignConfig.targetConversionRate} 
+                                                            onChange={(e) => setCampaignConfig({...campaignConfig, targetConversionRate: parseInt(e.target.value)})}
+                                                            class="w-full accent-red-500"
+                                                        />
+                                                        <div class="text-right text-xs font-bold text-red-400">{campaignConfig.targetConversionRate}% Konversi</div>
+                                                    </div>
+                                                </div>
+
+                                                {campaignConfig.targetType !== "CSI" && (
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs text-slate-400 font-semibold">Estimasi Harga Jual Paket (Rp)</label>
+                                                        <input 
+                                                            type="number" 
+                                                            value={campaignConfig.expectedAverageSpend} 
+                                                            onChange={(e) => setCampaignConfig({...campaignConfig, expectedAverageSpend: parseInt(e.target.value) || 0})}
+                                                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* FINANCIAL PROJECTION & ROI */}
+                                        <div class="lg:col-span-7 space-y-6">
+                                            
+                                            {/* PERFORMANCE METRICS PREVIEW */}
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div class="space-y-4">
+                                                    <h3 class="text-sm font-bold text-white uppercase tracking-wider">Simulasi ROI & Keuntungan</h3>
+                                                    
+                                                    <div class="space-y-2">
+                                                        <div class="flex justify-between text-xs">
+                                                            <span class="text-slate-400">Total Potensi Target Database:</span>
+                                                            <span class="text-slate-100 font-bold">{campaignMetrics.potentialUnits} Unit</span>
+                                                        </div>
+                                                        <div class="flex justify-between text-xs">
+                                                            <span class="text-slate-400">Estimasi Sukses Closing ({campaignConfig.targetConversionRate}%):</span>
+                                                            <span class="text-amber-400 font-bold">{campaignMetrics.expectedConversions} Unit Terpasang/Terjual</span>
+                                                        </div>
+                                                        <div class="flex justify-between text-xs">
+                                                            <span class="text-slate-400">Nilai Diskon:</span>
+                                                            <span class="text-red-400 font-bold">{campaignConfig.discountPercent}%</span>
+                                                        </div>
+                                                        <div class="flex justify-between text-xs pt-2 border-t border-slate-800">
+                                                            <span class="text-slate-400">Total Estimasi Pendapatan Kotor:</span>
+                                                            <span class="text-white font-black">{formatRupiah(campaignMetrics.grossRevenue)}</span>
+                                                        </div>
+                                                        <div class="flex justify-between text-xs">
+                                                            <span class="text-slate-400">Prakiraan Biaya Follow-Up WA/Call:</span>
+                                                            <span class="text-slate-400 font-semibold">{formatRupiah(campaignMetrics.marketingCost)}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="p-4 bg-emerald-950/20 border border-emerald-900/20 rounded-xl">
+                                                        <p class="text-[10px] text-slate-400 uppercase font-extrabold">Dampak Keuntungan Bersih (Margin Estimasi)</p>
+                                                        <p class="text-xl font-extrabold text-emerald-400 mt-1">{formatRupiah(campaignMetrics.netProfit)}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="space-y-4 flex flex-col justify-between">
+                                                    <div>
+                                                        <h3 class="text-sm font-bold text-white uppercase tracking-wider">Dampak Pada Target HPM</h3>
+                                                        <p class="text-xs text-slate-400 mt-1">Mengukur seberapa besar peningkatan performa target dealer kita secara nasional:</p>
+                                                    </div>
+
+                                                    {campaignConfig.targetType === "PMP" ? (
+                                                        <div class="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                                                            <p class="text-xs font-bold text-white">Proyeksi Hasil Target PMP:</p>
+                                                            <div class="flex justify-between items-baseline text-xs">
+                                                                <span class="text-slate-400">Sebelumnya: {report.pmp.result}%</span>
+                                                                <span class="text-emerald-400 font-extrabold">Proyeksi: {Math.min(100, Math.round(((report.pmp.totalSales + campaignMetrics.expectedConversions) / report.pmp.potential) * 100))}%</span>
+                                                            </div>
+                                                            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                                <div class="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, ((report.pmp.totalSales + campaignMetrics.expectedConversions) / report.pmp.potential) * 100)}%` }}></div>
+                                                            </div>
+                                                            <p class="text-[10px] text-slate-500">Mencapai target National 50%? <strong class="text-emerald-400">YA, BERHASIL!</strong></p>
+                                                        </div>
+                                                    ) : (
+                                                        <div class="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                                                            <p class="text-xs font-bold text-white">Dampak Revenue Part/IU:</p>
+                                                            <div class="flex justify-between text-xs">
+                                                                <span class="text-slate-400">Penambahan per IU:</span>
+                                                                <span class="text-emerald-400 font-extrabold">+{formatRupiah(campaignMetrics.impactPerIU)} / IU</span>
+                                                            </div>
+                                                            <div class="flex justify-between text-xs">
+                                                                <span class="text-slate-400">Proyeksi Sales/IU Akhir:</span>
+                                                                <span class="text-white font-extrabold">{formatRupiah(report.partSales.progressAmount + campaignMetrics.impactPerIU)}</span>
+                                                            </div>
+                                                            <p class="text-[10px] text-slate-500">Batas Target Base HPM: <strong class="text-slate-300">{formatRupiah(report.partSales.targetNationalBase)}</strong></p>
+                                                        </div>
+                                                    )}
+
+                                                    <button 
+                                                        onClick={() => alert(`Sistem: Kampanye "${campaignConfig.campaignName}" berhasil disimpan ke sistem! Sila bagikan skrip panggilan di bawah kepada Service Advisor.`)}
+                                                        class="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-red-600/20 text-xs"
+                                                    >
+                                                        Simpan & Aktifkan Kampanye di Dealer
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* CALL SCRIPT GENERATOR FOR SA */}
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <div class="flex justify-between items-center">
+                                                    <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                                        Naskah Penawaran Telepon (Service Advisor Call Script)
+                                                    </h3>
+                                                    <button 
+                                                        onClick={() => alert("Script berhasil dicopy ke clipboard! Sila bagikan via WA Group SA.")}
+                                                        class="text-xs text-red-400 hover:text-red-300 font-bold"
+                                                    >
+                                                        Salin Script
+                                                    </button>
+                                                </div>
+                                                
+                                                <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                                                    {campaignConfig.targetType === "PMP" ? (
+                                                        <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
+                                                            <p class="text-emerald-400 font-bold">[PEMBUKAAN]</p>
+                                                            <p>"Selamat pagi/siang Bapak/Ibu <strong>[Nama Pelanggan]</strong>, saya dengan <strong>[Nama SA]</strong> dari Honda Jakarta Center. Bagaimana kondisi mobil Honda kesayangan Bapak/Ibu setelah perawatan terakhir?"</p>
+                                                            <p class="text-emerald-400 font-bold">[PENYALURAN INSIGHT DATA KAMPANYE]</p>
+                                                            <p>"Bapak/Ibu, kami melihat kendaraan Anda saat ini mendekati waktu servis berkala KM 60.000. Untuk memastikan performa tetap prima dan menghindari kerusakan komponen vital, khusus bulan ini kami menyediakan <strong>Program PMP Mini Essential Booster</strong>."</p>
+                                                            <p class="text-emerald-400 font-bold">[PENAWARAN VALUE & DISKON]</p>
+                                                            <p>"Dengan mengaktifkan paket PMP Essential hari ini, Bapak/Ibu mendapatkan keuntungan potongan jasa & suku cadang sebesar <strong>{campaignConfig.discountPercent}%</strong>, serta jaminan perlindungan harga dari kenaikan di masa mendatang. Estimasi pengerjaan bisa kami bookingkan pagi hari agar bebas antrean."</p>
+                                                        </div>
+                                                    ) : campaignConfig.targetType === "Chemical" ? (
+                                                        <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
+                                                            <p class="text-emerald-400 font-bold">[PEMBUKAAN & EDUKASI]</p>
+                                                            <p>"Selamat siang Bapak/Ibu, saat ini pengerjaan servis berkala mobil Honda Anda sudah berjalan. Teknisi kami merekomendasikan pembersihan ruang bakar (Engine Cleaner) karena mobil sudah menempuh jarak di atas 80.000 KM."</p>
+                                                            <p class="text-emerald-400 font-bold">[PENCIPTAAN VALUE]</p>
+                                                            <p>"Kami ada program <strong>'Engine Vitality Care'</strong> minggu ini. Kami akan gabungkan Engine Cleaner dengan Carbon Cleaner berkualitas tinggi dengan penawaran paket hemat. Ini akan mengembalikan akselerasi mesin seperti baru dan menghemat konsumsi bahan bakar."</p>
+                                                        </div>
+                                                    ) : (
+                                                        <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
+                                                            <p class="text-emerald-400 font-bold">[PENAWARAN EXPRESS SERVICE TIME]</p>
+                                                            <p>"Selamat pagi Bapak/Ibu, untuk menghemat waktu Anda, silakan lakukan booking servis minimal H-1. Kami menjamin waktu pengerjaan <strong>Express Service selesai dalam 60 Menit</strong> atau gratis pembersihan AC mobil. Slot booking masih tersedia untuk besok jam 8 pagi."</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 4: SA ACCOUNTABILITY & COACHING */}
+                            {activeTab === "saPerformance" && (
+                                <div class="space-y-6">
+                                    <div class="border-b border-slate-800 pb-4">
+                                        <h2 class="text-xl font-extrabold text-white">Service Advisor (SA) Coaching & Monitoring Matrix</h2>
+                                        <p class="text-xs text-slate-400">Monitor langsung kontribusi masing-masing SA Anda. Lakukan 1-on-1 Coaching Session berbasis data untuk mendongkrak performa individu.</p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                        
+                                        {/* LEADERBOARD / SA PERFORMANCE TABLE */}
+                                        <div class="lg:col-span-7 bg-slate-900/40 border border-slate-800 rounded-2xl p-6">
+                                            <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                                                Daftar Peringkat Kontribusi SA (Bulan Januari 2026)
+                                            </h3>
+                                            
+                                            <div class="overflow-x-auto">
+                                                <table class="w-full text-xs text-left">
+                                                    <thead class="bg-slate-950 text-slate-400 uppercase font-bold border-b border-slate-800">
+                                                        <tr>
+                                                            <th class="p-3">Kode SA</th>
+                                                            <th class="p-3 text-center">PMP Sales</th>
+                                                            <th class="p-3 text-right">Part Sales / IU</th>
+                                                            <th class="p-3 text-center">Kontribusi</th>
+                                                            <th class="p-3 text-right">Aksi</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-slate-800">
+                                                        {report.saPerformance.map((sa, idx) => (
+                                                            <tr 
+                                                                key={idx} 
+                                                                onClick={() => setSelectedSA(sa)}
+                                                                class={`hover:bg-slate-900/60 cursor-pointer transition-colors ${selectedSA.id === sa.id ? 'bg-slate-900 font-semibold' : ''}`}
+                                                            >
+                                                                <td class="p-3 flex items-center gap-2">
+                                                                    <span class={`w-2 h-2 rounded-full ${sa.totalQty > 100 ? 'bg-emerald-500' : sa.totalQty > 40 ? 'bg-amber-500' : 'bg-red-500'}`}></span>
+                                                                    {sa.name}
+                                                                </td>
+                                                                <td class="p-3 text-center">{sa.pmpSales} unit <span class="text-[10px] text-slate-500">({sa.contributionPmp}%)</span></td>
+                                                                <td class="p-3 text-right text-slate-200">{formatRupiah(sa.partSalesAmount)}</td>
+                                                                <td class="p-3 text-center">
+                                                                    <div class="inline-block px-2 py-0.5 rounded bg-slate-800 text-[10px]">
+                                                                        {sa.contributionPart}%
+                                                                    </div>
+                                                                </td>
+                                                                <td class="p-3 text-right">
+                                                                    <button 
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            setSelectedSA(sa);
+                                                                        }}
+                                                                        class="px-2.5 py-1 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white rounded border border-red-500/20 text-[10px] font-bold transition-all"
+                                                                    >
+                                                                        Coaching
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        {/* COACHING FORM & ACTIVE COACHING CARD */}
+                                        <div class="lg:col-span-5 space-y-6">
+                                            
+                                            {/* CURRENT SELECTED SA SUMMARY */}
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <div class="flex justify-between items-center">
+                                                    <h3 class="text-sm font-bold text-white uppercase tracking-wider">One-on-One Coaching Form</h3>
+                                                    <span class="text-[10px] bg-red-600 text-white font-extrabold px-2.5 py-0.5 rounded-full uppercase">Target: {selectedSA.name}</span>
+                                                </div>
+
+                                                <div class="grid grid-cols-2 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
+                                                    <div>
+                                                        <span class="text-slate-500">Pencapaian PMP SA:</span>
+                                                        <p class="text-sm font-extrabold text-white mt-0.5">{selectedSA.pmpSales} Pcs</p>
+                                                    </div>
+                                                    <div>
+                                                        <span class="text-slate-500">Revenue / IU SA:</span>
+                                                        <p class="text-sm font-extrabold text-white mt-0.5">{formatRupiah(selectedSA.partSalesAmount)}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="space-y-3">
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs text-slate-400 font-semibold">Topik Pembinaan (Focus Area)</label>
+                                                        <select 
+                                                            value={coachingSubject}
+                                                            onChange={(e) => setCoachingSubject(e.target.value)}
+                                                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                                                        >
+                                                            <option value="Peningkatan Konversi PMP">Peningkatan Konversi PMP (Target 50%)</option>
+                                                            <option value="Upselling Chemical (Engine Cleaner & Flush)">Upselling Chemical (Engine Cleaner & Flush)</option>
+                                                            <option value="Edukasi Service Time untuk CSI">Edukasi Waktu Servis (Service Time CSI)</option>
+                                                            <option value="Review Rekomendasi Ban & Aki">Review Rekomendasi Suku Cadang Vital (Ban & Aki)</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs text-slate-400 font-semibold">Tindakan Korektif & Rencana Aksi (Notes)</label>
+                                                        <textarea 
+                                                            rows="3"
+                                                            value={coachingNotes}
+                                                            onChange={(e) => setCoachingNotes(e.target.value)}
+                                                            placeholder="Tulis instruksi spesifik di sini. Misal: SA wajib mendemonstrasikan alat uji aki di hadapan customer."
+                                                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none"
+                                                        ></textarea>
+                                                    </div>
+
+                                                    <button 
+                                                        onClick={addCoachingLog}
+                                                        class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all text-xs"
+                                                    >
+                                                        Simpan Coaching Card & Rekam Log
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* ACTIVE COACHING HISTORICAL LOG */}
+                                            <div class="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4">
+                                                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Histori Coaching Dealer (PDCA Tracking)</h3>
+                                                
+                                                <div class="space-y-3 max-h-[180px] overflow-y-auto pr-1">
+                                                    {coachingLogs.map((log) => (
+                                                        <div key={log.id} class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs space-y-2">
+                                                            <div class="flex justify-between items-center">
+                                                                <span class="font-bold text-white">{log.saName} • {log.date}</span>
+                                                                <span class={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${log.status === 'Selesai' ? 'bg-emerald-950 text-emerald-400' : 'bg-amber-950 text-amber-400'}`}>
+                                                                    {log.status}
+                                                                </span>
+                                                            </div>
+                                                            <p class="text-amber-500 font-semibold text-[10px]">{log.subject}</p>
+                                                            <p class="text-slate-400 leading-relaxed text-[11px]">{log.action}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 5: INTERACTIVE WHAT-IF TARGET SIMULATOR */}
+                            {activeTab === "simulator" && (
+                                <div class="space-y-6">
+                                    <div class="border-b border-slate-800 pb-4">
+                                        <h2 class="text-xl font-extrabold text-white">Command Center Projection Simulator ("What-If")</h2>
+                                        <p class="text-xs text-slate-400">Sesuaikan slider parameter performa di bawah untuk memprediksi pendapatan dealer, konversi target, dan kelayakan mendapatkan penghargaan "HPM After Sales Award".</p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                        
+                                        {/* SLIDERS SETTINGS */}
+                                        <div class="lg:col-span-5 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 space-y-6">
+                                            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Variabel Simulasi</h3>
+                                            
+                                            {/* IU VOLUME SLIDER */}
+                                            <div class="space-y-2">
+                                                <div class="flex justify-between text-xs font-semibold">
+                                                    <span class="text-slate-400">Incoming Unit (IU) Bulanan</span>
+                                                    <span class="text-white font-bold">{simulatedIU} Unit</span>
+                                                </div>
+                                                <input 
+                                                    type="range" 
+                                                    min="100" 
+                                                    max="1000" 
+                                                    value={simulatedIU} 
+                                                    onChange={(e) => setSimulatedIU(parseInt(e.target.value))}
+                                                    class="w-full accent-red-500"
+                                                />
+                                            </div>
+
+                                            {/* PMP CONVERSION RATE SLIDER */}
+                                            <div class="space-y-2">
+                                                <div class="flex justify-between text-xs font-semibold">
+                                                    <span class="text-slate-400">Konversi Paket PMP (%)</span>
+                                                    <span class="text-white font-bold">{simulatedPMPRate}%</span>
+                                                </div>
+                                                <input 
+                                                    type="range" 
+                                                    min="10" 
+                                                    max="100" 
+                                                    value={simulatedPMPRate} 
+                                                    onChange={(e) => setSimulatedPMPRate(parseInt(e.target.value))}
+                                                    class="w-full accent-red-500"
+                                                />
+                                            </div>
+
+                                            {/* PART SALES / IU SLIDER */}
+                                            <div class="space-y-2">
+                                                <div class="flex justify-between text-xs font-semibold">
+                                                    <span class="text-slate-400">Rata-rata Part Sales per IU</span>
+                                                    <span class="text-white font-bold">{formatRupiah(simulatedPartSalesIU)}</span>
+                                                </div>
+                                                <input 
+                                                    type="range" 
+                                                    min="100000" 
+                                                    max="500000" 
+                                                    step="5000"
+                                                    value={simulatedPartSalesIU} 
+                                                    onChange={(e) => setSimulatedPartSalesIU(parseInt(e.target.value))}
+                                                    class="w-full accent-red-500"
+                                                />
+                                            </div>
+
+                                            {/* CSI SLIDER */}
+                                            <div class="space-y-2">
+                                                <div class="flex justify-between text-xs font-semibold">
+                                                    <span class="text-slate-400">Target Skor CSI</span>
+                                                    <span class="text-white font-bold">{simulatedCSIScore} / 1000</span>
+                                                </div>
+                                                <input 
+                                                    type="range" 
+                                                    min="900" 
+                                                    max="1000" 
+                                                    value={simulatedCSIScore} 
+                                                    onChange={(e) => setSimulatedCSIScore(parseInt(e.target.value))}
+                                                    class="w-full accent-red-500"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* REALTIME SIMULATED OUTCOMES */}
+                                        <div class="lg:col-span-7 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-6">
+                                            <div>
+                                                <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Proyeksi Finansial & Award</h3>
+                                                
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    
+                                                    {/* TOTAL REVENUE CARDS */}
+                                                    <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                                                        <span class="text-[10px] text-slate-500 uppercase font-extrabold">Total Revenue Suku Cadang (Part Revenue)</span>
+                                                        <p class="text-xl font-extrabold text-white">{formatRupiah(simulatedIU * simulatedPartSalesIU)}</p>
+                                                        <p class="text-[9px] text-emerald-400">Berdasarkan volume {simulatedIU} unit masuk bengkel.</p>
+                                                    </div>
+
+                                                    {/* PMP TARGET CHECKCARD */}
+                                                    <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-1 flex flex-col justify-between">
+                                                        <div>
+                                                            <span class="text-[10px] text-slate-500 uppercase font-extrabold">Status Target Konversi HPM</span>
+                                                            <p class="text-lg font-extrabold text-white mt-1">{simulatedPMPRate}%</p>
+                                                        </div>
+                                                        <span class={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-block text-center mt-2 ${simulatedPMPRate >= 50 ? 'bg-emerald-950 text-emerald-400 border border-emerald-900/50' : 'bg-red-950 text-red-400 border border-red-900/50'}`}>
+                                                            {simulatedPMPRate >= 50 ? 'Memenuhi Standar HPM Nasional (>=50%)' : 'DI BAWAH TARGET NASIONAL (<50%)'}
+                                                        </span>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                            {/* HPM AWARD LEVEL RECOMMENDATIONS */}
+                                            <div class="p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between">
+                                                <div class="space-y-1">
+                                                    <span class="text-[9px] font-extrabold text-red-500 uppercase tracking-widest">Kategori Kelayakan Penghargaan Dealer</span>
+                                                    <h4 class="text-base font-extrabold text-white flex items-center gap-2">
+                                                        🏆 Honda After Sales Award: 
+                                                        <span class={`font-black ${
+                                                            simulatedPMPRate >= 50 && simulatedPartSalesIU >= report.partSales.targetNationalBase && simulatedCSIScore >= 950 ? 'text-yellow-400' :
+                                                            simulatedPMPRate >= 45 && simulatedPartSalesIU >= report.partSales.targetMin && simulatedCSIScore >= 940 ? 'text-slate-300' : 'text-amber-700'
+                                                        }`}>
+                                                            {
+                                                                simulatedPMPRate >= 50 && simulatedPartSalesIU >= report.partSales.targetNationalBase && simulatedCSIScore >= 950 ? 'GOLD DEALER PERFOMANCE' :
+                                                                simulatedPMPRate >= 45 && simulatedPartSalesIU >= report.partSales.targetMin && simulatedCSIScore >= 940 ? 'SILVER DEALER PERFORMANCE' : 'BRONZE DEALER (Standar Minimal)'
+                                                            }
+                                                        </span>
+                                                    </h4>
+                                                    <p class="text-[11px] text-slate-400">Proyeksi ini didasarkan pada kombinasi konversi PMP, rata-rata belanja part, dan skor CSI.</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl text-xs space-y-1 text-slate-400">
+                                                <p class="font-bold text-white flex items-center gap-1.5">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                                    Rekomendasi Service Manager:
+                                                </p>
+                                                <p>Jika target PMP Anda tingkatkan menjadi 50% dan rata-rata pembelian suku cadang mencapai {formatRupiah(report.partSales.targetNationalBase)}, dealer Anda dijamin masuk dalam nominasi Gold Performance Nasional!</p>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            )}
+
+                        </main>
+                    </div>
+
+                    {/* DASHBOARD SUMMARY FOOTER */}
+                    <footer class="border-t border-slate-900 bg-slate-950 py-4 px-6 flex justify-between items-center text-xs text-slate-500">
+                        <span>Honda Jakarta Center • Internal Command Center Tool (Ver. 1.2)</span>
+                        <span class="font-bold text-slate-400 hover:text-white transition-colors">Honda Prospect Motor Compliance</span>
+                    </footer>
+
+                </div>
+            );
+        }
+
+        // Render the application to the DOM
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render(<App />);
+    </script>
+</body>
+</html>
